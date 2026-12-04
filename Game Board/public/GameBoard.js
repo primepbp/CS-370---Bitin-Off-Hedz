@@ -1400,7 +1400,7 @@
         }
 
         gameMessage.textContent =
-            `${player.name} has won the revolution!`;
+            `${player.name} has won! Their death was glorious!!!`;
 
         updateUI();
     }
