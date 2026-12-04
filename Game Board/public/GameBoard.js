@@ -278,6 +278,24 @@
     const cutInLineIgnoreButton =
         document.getElementById("cutInLineIgnoreButton");
 
+    const MRDiceChoicePanel =
+        document.getElementById("MRDiceChoicePanel");
+    
+    const MRDiceChoiceTitle = 
+        document.getElementById("MRDiceChoiceTitle");
+    
+    const MRDiceChoiceDescription = 
+        document.getElementById("MRDiceChoiceTitle");
+
+    const MRDiceChoice1Button = 
+        document.getElementById("MRDiceChoice1Button");
+
+    const MRDiceChoice2Button = 
+        document.getElementById("MRDiceChoice2Button")
+
+    const MRDiceChoice3Button = 
+        document.getElementById("MRDiceChoice3Button")
+
     const gameOverPanel =
         document.getElementById("gameOverPanel");
 
@@ -930,12 +948,16 @@
                 break;
 
             case "angryMob":
-                player.angryMobNextTurn = true;
-
-                gameMessage.textContent =
-                    `${player.name} was caught by the Angry Mob! ` +
-                    "Only one die next turn.";
-
+                // check if player is AB, who ignores angry mob spaces
+                if (player.character === "Anne Boleyn") {
+                    gameMessage.textContent = 
+                        `As ${player.character}, ${player.name} is unphased by the Angry Mob.`;
+                } else {
+                    player.angryMobNextTurn = true;
+                    gameMessage.textContent =
+                        `${player.name} was caught by the Angry Mob! ` +
+                        "Only one die next turn.";
+                }
                 break;
 
             case "think":
@@ -1175,6 +1197,15 @@
                 player.position === enemyPlayer.position &&
                 player.id !== enemyPlayer.id
             ) {
+
+                if (enemyPlayer.character === "Marie Antoinette") {
+                    gameMessage.textContent = 
+                        'Marie Antoinette is unable to be moved back to the start.'
+                        + `${enemyPlayer.name} remains unmoved!`;
+                    return;
+                        
+                }
+
                 enemyPlayer.position = 0;
 
                 gameMessage.textContent =
@@ -1307,6 +1338,36 @@
         updateUI();
         finishTurn();
     }
+
+    // =============================================
+    // MR dice roll choice
+    // =============================================
+
+    function decideRollChoice(roll1, roll2, total) {
+        if (waitingForThinkChoice) return;
+
+        waitingForThinkChoice = true;
+
+        if (MRDiceChoiceDescription) {
+            MRDiceChoiceDescription.textContent =
+                "As Maximilien Robespierre, you may choose your dice roll.";
+        }
+        // convert to string 
+        MRDiceChoice1Button.textContent = roll1;
+        MRDiceChoice2Button.textContent = roll2;
+        MRDiceChoice3Button.textContent = roll3;
+
+        if(MRDiceChoicePanel) {
+            MRDiceChoicePanel.classList.remove("hidden");
+        }
+    }
+
+    function sendRollChoice(roll) {
+        // send the desired roll to server
+    }
+
+
+
 
     // ============================================
     // END TURN
@@ -1540,6 +1601,21 @@
             resumeMovement();
         }
     );
+
+    MRDiceChoice1Button?.addEventListener(
+        "click",
+        sendRollChoice(MRDiceChoice1Button.textContent);
+    )
+
+    MRDiceChoice2Button?.addEventListener(
+        "click",
+        sendRollChoice(MRDiceChoice2Button.textContent);
+    )
+
+    MRDiceChoice3Button?.addEventListener(
+        "click",
+        sendRollChoice(MRDiceChoice3Button.textContent);
+    )
 
     restartButton?.addEventListener(
         "click",

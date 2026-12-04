@@ -304,9 +304,13 @@ io.on("connection", socket => {
         const dice1 = Math.floor(Math.random() * 6) + 1;
         const dice2 = Math.floor(Math.random() * 6) + 1;
         const total = dice1 + dice2;
+        // if player is MR, ask player what roll they wish to use.
+
 
         const oldPosition = player.position;
         player.position = Math.min(player.position + total, WINNING_POSITION);
+
+
 
         io.to(code).emit("diceRolled", {
             playerName: player.name,
