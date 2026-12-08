@@ -711,7 +711,7 @@
             });
         } else {
             // Keep the existing six-player behavior for local testing.
-            const CHARACTER_CODES = ["MR","AB", "KL", "MA", "QH", "HH"];
+            const CHARACTER_CODES = ["Maximilien Robespierre","Anne Boleyn", "King Louis XVI", "Marie Antoinette", "Queen of Hearts", "Headless Horseman"];
             for (let i = 0; i < MAX_PLAYERS; i++) {
                 players.push(new Player(i));
                 players[i].character = CHARACTER_CODES[i];
@@ -1364,6 +1364,9 @@
 
     function sendRollChoice(roll) {
         // send the desired roll to server
+        // roll is sent in as a string
+        rollInt = parseInt(roll, 10);
+        
     }
 
 
@@ -1604,18 +1607,18 @@
 
     MRDiceChoice1Button?.addEventListener(
         "click",
-        sendRollChoice(MRDiceChoice1Button.textContent);
-    )
+        sendRollChoice(MRDiceChoice1Button.textContent)
+    );
 
     MRDiceChoice2Button?.addEventListener(
         "click",
-        sendRollChoice(MRDiceChoice2Button.textContent);
-    )
+        sendRollChoice(MRDiceChoice2Button.textContent)
+    );
 
     MRDiceChoice3Button?.addEventListener(
         "click",
-        sendRollChoice(MRDiceChoice3Button.textContent);
-    )
+        sendRollChoice(MRDiceChoice3Button.textContent)
+    );
 
     restartButton?.addEventListener(
         "click",
