@@ -948,8 +948,8 @@
                 break;
 
             case "angryMob":
-                // check if player is AB, who ignores angry mob spaces
-                if (player.character === "Anne Boleyn") {
+                // check if player is AB or QH, who ignores angry mob spaces
+                if (player.character === "Anne Boleyn" || player.charaacter === "Queen of Hearts") {
                     gameMessage.textContent = 
                         `As ${player.character}, ${player.name} is unphased by the Angry Mob.`;
                 } else {
@@ -1363,9 +1363,7 @@
     }
 
     function sendRollChoice(roll) {
-        // send the desired roll to server
-        // roll is sent in as a string
-        rollInt = parseInt(roll, 10);
+        return parseInt(roll, 10);
         
     }
 
@@ -1814,8 +1812,20 @@
         if (data.type === "GTTG_DICE_ROLLED") {
             if (die1Display) die1Display.textContent = data.dice1;
             if (die2Display) die2Display.textContent = data.dice2;
+
+            // if player is MR, ask how much they'd like to roll
+            /*
+            if (player.character === "Maximilien Robespierre" && player.coins > 0) {
+                decideRollChoice();
+            }
+            */
             if (gameMessage) {
-                gameMessage.textContent = `${data.playerName} rolled ${data.dice1} + ${data.dice2} = ${data.total}!`;
+                // check if Headless Horseman player had an extra roll
+                if (data.dice1 + data.dice2 != data.total) {
+                    gameMessage.textContent = `${data.playerName} rolled ${data.dice1} + ${data.dice2} and an extra ${data.total - (data.dice1 + data.dice2)} = ${data.total}!`;
+                } else {
+                    gameMessage.textContent = `${data.playerName} rolled ${data.dice1} + ${data.dice2} = ${data.total}!`;
+                }
             }
 
             const targetPlayer = players.find(p => p.name === data.playerName);

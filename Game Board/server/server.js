@@ -304,8 +304,12 @@ io.on("connection", socket => {
         const dice1 = Math.floor(Math.random() * 6) + 1;
         const dice2 = Math.floor(Math.random() * 6) + 1;
         const total = dice1 + dice2;
-        // if player is MR, ask player what roll they wish to use.
 
+        // if player is headless horseman, they roll an extra d4 at the cost of a coin
+        if (player.character === "Headless Horseman" && player.coins > 0) {
+            total += Math.floor(Math.random() * 4) + 1;
+            player.coins -= 1;
+        }
 
         const oldPosition = player.position;
         player.position = Math.min(player.position + total, WINNING_POSITION);
