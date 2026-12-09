@@ -10,7 +10,7 @@ const io = new Server(server);
 const PORT = 3000;
 const MAX_PLAYERS = 6;
 const MAX_USERNAME_LENGTH = 16;
-const WINNING_POSITION = 30; // Adjust board length as needed
+const WINNING_POSITION = 74; // Adjust board length as needed
 
 const rooms = new Map();
 
@@ -315,7 +315,6 @@ io.on("connection", socket => {
         player.position = Math.min(player.position + total, WINNING_POSITION);
 
 
-
         io.to(code).emit("diceRolled", {
             playerName: player.name,
             dice1,
@@ -324,6 +323,8 @@ io.on("connection", socket => {
             oldPosition,
             newPosition: player.position
         });
+        
+        // comment this code out once the client can call endTurn VVV
 
         if (player.position >= WINNING_POSITION) {
             io.to(code).emit("gameOver", { playerName: player.name });
@@ -338,9 +339,43 @@ io.on("connection", socket => {
         if (nextIndex === 0) {
             room.turnNumber++;
         }
+        
 
         broadcastGameState(code);
+        // comment this code out once the client can call endTurn ^^^
     });
+
+    /*
+    socket.on("endTurn"), data => {
+        const code = socket.data.roomCode;
+        const room = rooms.get(code);
+        if (!room || !room.started) return;
+
+        if (room.currentPlayerId !== socket.id) {
+            socket.emit("diceRollError", "It is not your turn.");
+            return;
+        }
+
+        const player = room.players.find(p => p.id === socket.id);
+        if (!player) return;
+
+        
+        if (player.position >= WINNING_POSITION) {
+            io.to(code).emit("gameOver", { playerName: player.name });
+            room.started = false;
+            return;
+        }
+
+        // Advance to next player's turn
+        const currentIndex = room.players.findIndex(p => p.id === socket.id);
+        const nextIndex = (currentIndex + 1) % room.players.length;
+        room.currentPlayerId = room.players[nextIndex].id;
+        if (nextIndex === 0) {
+            room.turnNumber++;
+        }
+        broadcastGameState(code);
+    }
+    */
 
     socket.on("chat-message", message => {
         const code = socket.data.roomCode;

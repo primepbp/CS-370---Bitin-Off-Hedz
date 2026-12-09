@@ -1833,6 +1833,7 @@
                 // Uses your exact original function and interval timer without breaking positions
                 movePlayer(targetPlayer, data.total);
             }
+            //window.parent.postMessage({ type: "GTTG_END_TURN" }, window.location.origin);
         }
 
         if (data.type === "GTTG_GAME_OVER") {
