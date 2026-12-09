@@ -778,16 +778,46 @@
                 });
 
                 playerLayer.appendChild(characterImage);
+
+                updateCharacterTurnGlow();
             });
         });
     }
+
+    // ============================================
+    // ACTIVE CHARACTER TURN GLOW
+    // ============================================
+
+    function updateCharacterTurnGlow() {
+    const activePlayer = getCurrentPlayer();
+
+    if (!activePlayer) return;
+
+    playerLayer.querySelectorAll(".player-piece-image").forEach(image => {
+        const belongsToActivePlayer =
+            Number(image.getAttribute("data-player-id")) === activePlayer.id;
+
+        image.classList.toggle(
+            "current-turn-glow",
+            belongsToActivePlayer && !gameOver
+        );
+    });
+}
 
     // ============================================
     // UPDATE UI
     // ============================================
 
     function updateUI() {
+        //const player = getCurrentPlayer();
+
+        // The turn may change without moving the character,
+        // so refresh the glow here too.
+        //updateCharacterTurnGlow();
+
         const player = getCurrentPlayer();
+
+        updateCharacterTurnGlow();
 
         currentPlayerDisplay.textContent = player.name;
         turnMessage.textContent = `${player.coins} coins`;
@@ -1797,12 +1827,20 @@
                 });
             }
 
-            if (data.currentPlayerId) {
-                const activeIndex = players.findIndex(p => p.socketId === data.currentPlayerId || p.id === data.currentPlayerId);
-                if (activeIndex !== -1) {
-                    currentPlayerIndex = activeIndex;
-                }
-            }
+            if (
+                data.currentPlayerId !== undefined &&
+                data.currentPlayerId !== null
+        )  {
+                const activeIndex = players.findIndex(
+        p =>
+            p.socketId === data.currentPlayerId ||
+            p.id === data.currentPlayerId
+    );
+
+    if (activeIndex !== -1) {
+        currentPlayerIndex = activeIndex;
+    }
+}
 
             drawPlayers();
             updateUI();

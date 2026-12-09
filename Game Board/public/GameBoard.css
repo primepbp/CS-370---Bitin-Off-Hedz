@@ -471,6 +471,49 @@ body {
 }
 
 /* =========================================================
+   PLAYER CHARACTER TURN GLOW
+========================================================= */
+
+.player-piece-image {
+    filter: drop-shadow(0 0 1px rgba(25, 8, 10, 0.55));
+    transition: filter 0.25s ease;
+}
+
+/* Glow appears only on the active player's character. */
+.player-piece-image.current-turn-glow {
+    filter:
+        drop-shadow(0 0 3px #ffe6a0)
+        drop-shadow(0 0 7px #e6a33b)
+        drop-shadow(0 0 11px rgba(190, 35, 49, 0.9));
+
+    animation: currentTurnCharacterGlow 1.5s ease-in-out infinite;
+}
+
+/* Gentle pulsing effect */
+@keyframes currentTurnCharacterGlow {
+    0%, 100% {
+        filter:
+            drop-shadow(0 0 2px #ffe6a0)
+            drop-shadow(0 0 5px #e6a33b)
+            drop-shadow(0 0 8px rgba(190, 35, 49, 0.75));
+    }
+
+    50% {
+        filter:
+            drop-shadow(0 0 4px #fff2c7)
+            drop-shadow(0 0 9px #f0b94c)
+            drop-shadow(0 0 14px rgba(210, 43, 57, 1));
+    }
+}
+
+/* Respect users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .player-piece-image.current-turn-glow {
+        animation: none;
+    }
+}
+
+/* =========================================================
    BOTTOM GAME CONTROLS
 ========================================================= */
 
