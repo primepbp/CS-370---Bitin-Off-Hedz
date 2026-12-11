@@ -1226,7 +1226,10 @@
 
             case "angryMob":
                 // check if player is AB or QH, who ignores angry mob spaces
-                if (player.character === "Anne Boleyn" || player.charaacter === "Queen of Hearts") {
+                if (
+    player.character === "Anne Boleyn" ||
+    player.character === "Queen of Hearts"
+) {
                     gameMessage.textContent = 
                         `As ${player.character}, ${player.name} is unphased by the Angry Mob.`;
                 } else {
@@ -1739,6 +1742,25 @@
         gameMessage.textContent =
             "Player 1 begins the revolution!";
     }
+
+    function initializeGame() {
+    // Set up the board.
+    createBoardSpaces();
+    drawMovementPaths();
+    drawAllSpaces();
+    createDarkAlleys();
+    drawLinesOfSight();
+
+    // Create the initial players.
+    createPlayers();
+
+    // Display the players and update the interface.
+    drawPlayers();
+    updateUI();
+
+    gameMessage.textContent =
+        "Player 1 begins the revolution!";
+}
 
     // ============================================
     // MENU BUTTONS
