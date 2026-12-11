@@ -1881,20 +1881,7 @@
             if (gameMessage) gameMessage.textContent = `${data.playerName} won the game!`;
         }
 
-        if (data.type === "GTTG_CHAT_MESSAGE") {
-            const emptyMessage = chatMessages.querySelector(".chat-empty-message");
-            if (emptyMessage) emptyMessage.remove();
-
-            const messageElement = document.createElement("div");
-            messageElement.className = "chat-message";
-            const senderElement = document.createElement("strong");
-            senderElement.textContent = data.name + ": ";
-            const textElement = document.createElement("span");
-            textElement.textContent = data.message;
-            messageElement.append(senderElement, textElement);
-            chatMessages.appendChild(messageElement);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-        }
+      
     });
 
 })();
