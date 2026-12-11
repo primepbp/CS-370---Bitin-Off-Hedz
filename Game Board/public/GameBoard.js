@@ -640,6 +640,13 @@
     }
 
     // ============================================
+    // PLAYER CHAT SPEECH BUBBLES
+    // ============================================
+
+    const chatSpeechBubbles = new Map();
+    const CHAT_BUBBLE_DURATION = 5000;
+
+    // ============================================
     // DARK ALLEY SHORTCUTS
     // ============================================
 
@@ -725,6 +732,235 @@
         return players[currentPlayerIndex];
     }
 
+// ============================================
+    // DRAW PLAYER CHAT SPEECH BUBBLES
+    // ============================================
+
+    function wrapChatMessage(message, maxCharacters = 25) {
+        const words = message.split(/\s+/);
+        const lines = [];
+        let currentLine = "";
+
+        words.forEach(word => {
+            // Break up unusually long words.
+            while (word.length > maxCharacters) {
+                if (currentLine) {
+                    lines.push(currentLine);
+                    currentLine = "";
+                }
+
+                lines.push(word.slice(0, maxCharacters));
+                word = word.slice(maxCharacters);
+            }
+
+            const testLine = currentLine
+                ? `${currentLine} ${word}`
+                : word;
+
+            if (testLine.length > maxCharacters) {
+                lines.push(currentLine);
+                currentLine = word;
+            } else {
+                currentLine = testLine;
+            }
+        });
+
+        if (currentLine) {
+            lines.push(currentLine);
+        }
+
+        // Keep the bubble from becoming excessively tall.
+        if (lines.length > 5) {
+            lines.length = 5;
+            lines[4] = lines[4].slice(0, 21) + "...";
+        }
+
+        return lines;
+    }
+
+
+    function showChatSpeechBubble(playerName, message) {
+        const player = players.find(
+            p => p.name === playerName
+        );
+
+        if (!player) {
+            console.warn(
+                "Could not find player for chat bubble:",
+                playerName
+            );
+            return;
+        }
+
+        // Replace any existing bubble belonging to this player.
+        const existingBubble = chatSpeechBubbles.get(player.id);
+
+        if (existingBubble?.timer) {
+            clearTimeout(existingBubble.timer);
+        }
+
+        const bubble = {
+            message: message,
+            timer: null
+        };
+
+        bubble.timer = setTimeout(() => {
+            chatSpeechBubbles.delete(player.id);
+            drawPlayers();
+        }, CHAT_BUBBLE_DURATION);
+
+        chatSpeechBubbles.set(player.id, bubble);
+
+        drawPlayers();
+    }
+
+
+    function drawChatBubbles() {
+        const offsets = [
+            [-13, -13],
+            [13, -13],
+            [-13, 13],
+            [13, 13],
+            [0, -19],
+            [0, 19]
+        ];
+
+        const groupedPlayers = new Map();
+
+        players.forEach(player => {
+            if (!groupedPlayers.has(player.position)) {
+                groupedPlayers.set(player.position, []);
+            }
+
+            groupedPlayers.get(player.position).push(player);
+        });
+
+        groupedPlayers.forEach((group, position) => {
+            const space = boardSpaces[position];
+
+            if (!space) return;
+
+            group.forEach((player, index) => {
+                const bubble = chatSpeechBubbles.get(player.id);
+
+                if (!bubble) return;
+
+                const offset = offsets[index % offsets.length];
+
+                const characterX = space.x + offset[0];
+                const characterY = space.y + offset[1];
+
+                const lines = wrapChatMessage(bubble.message);
+
+                const longestLine = Math.max(
+                    ...lines.map(line => line.length)
+                );
+
+                const bubbleWidth = Math.min(
+                    190,
+                    Math.max(75, longestLine * 7 + 24)
+                );
+
+                const lineHeight = 16;
+                const bubbleHeight = lines.length * lineHeight + 18;
+
+                let bubbleX = characterX + 16 - bubbleWidth / 2;
+                bubbleX = Math.max(
+                    4,
+                    Math.min(
+                        BOARD_WIDTH - bubbleWidth - 4,
+                        bubbleX
+                    )
+                );
+
+                // Usually place the bubble above the character.
+                // Put it below characters near the top edge.
+                const placeBelow = characterY - bubbleHeight - 12 < 4;
+
+                const bubbleY = placeBelow
+                    ? characterY + 43
+                    : characterY - bubbleHeight - 12;
+
+                const bubbleGroup = createSvgElement("g", {
+                    class: "chat-speech-bubble",
+                    "pointer-events": "none"
+                });
+
+                const bubbleBackground = createSvgElement("rect", {
+                    x: bubbleX,
+                    y: bubbleY,
+                    width: bubbleWidth,
+                    height: bubbleHeight,
+                    rx: 9,
+                    ry: 9,
+                    fill: "#f5e6c5",
+                    stroke: "#4b3025",
+                    "stroke-width": 2
+                });
+
+                const tailCenter = Math.max(
+                    bubbleX + 12,
+                    Math.min(bubbleX + bubbleWidth - 12, characterX + 16)
+                );
+
+                let tailPoints;
+
+                if (placeBelow) {
+                    tailPoints = [
+                        `${tailCenter - 7},${bubbleY}`,
+                        `${tailCenter + 7},${bubbleY}`,
+                        `${characterX + 16},${characterY + 34}`
+                    ].join(" ");
+                } else {
+                    tailPoints = [
+                        `${tailCenter - 7},${bubbleY + bubbleHeight}`,
+                        `${tailCenter + 7},${bubbleY + bubbleHeight}`,
+                        `${characterX + 16},${characterY + 3}`
+                    ].join(" ");
+                }
+
+                const bubbleTail = createSvgElement("polygon", {
+                    points: tailPoints,
+                    fill: "#f5e6c5",
+                    stroke: "#4b3025",
+                    "stroke-width": 2,
+                    "stroke-linejoin": "round"
+                });
+
+                // Cover the top edge of the tail so it blends into the bubble.
+                const tailCover = createSvgElement("line", {
+                    x1: tailCenter - 6,
+                    x2: tailCenter + 6,
+                    y1: placeBelow ? bubbleY : bubbleY + bubbleHeight,
+                    y2: placeBelow ? bubbleY : bubbleY + bubbleHeight,
+                    stroke: "#f5e6c5",
+                    "stroke-width": 3
+                });
+
+                bubbleGroup.appendChild(bubbleTail);
+                bubbleGroup.appendChild(bubbleBackground);
+                bubbleGroup.appendChild(tailCover);
+
+                lines.forEach((line, lineIndex) => {
+                    const textElement = createSvgElement("text", {
+                        x: bubbleX + bubbleWidth / 2,
+                        y: bubbleY + 17 + lineIndex * lineHeight,
+                        "text-anchor": "middle",
+                        "font-family": "Georgia, serif",
+                        "font-size": 12,
+                        "font-weight": "bold",
+                        fill: "#35231d"
+                    });
+
+                    textElement.textContent = line;
+                    bubbleGroup.appendChild(textElement);
+                });
+
+                playerLayer.appendChild(bubbleGroup);
+            });
+        });
+    }
+
     // ============================================
     // DRAW PLAYER CHARACTERS
     // ============================================
@@ -782,7 +1018,7 @@
             playerLayer.appendChild(characterImage);
         });
     });
-
+    drawChatBubbles();
     // Update the glow after all characters have been drawn.
     updateCharacterTurnGlow();
 }
@@ -1765,6 +2001,8 @@
 
         chatMessages.scrollTop =
             chatMessages.scrollHeight;
+
+        showChatSpeechBubble(data.name, data.message);
     });
 
     // ============================================
