@@ -1539,22 +1539,59 @@
         }
     });
 
+  
     // ============================================
     // LEADERBOARD BUTTON
     // ============================================
 
-    document.getElementById("leaderboardButton")?.addEventListener(
-        "click",
-        () => {
-            const standings = [...players].sort(
-                (a, b) => b.position - a.position
-            );
+    const leaderboardButton =
+        document.getElementById("leaderboardButton");
 
-            gameMessage.textContent =
-                "Current standings: " +
-                standings.map(player => player.name).join(", ");
-        }
-    );
+    const leaderboardPanel =
+        document.getElementById("leaderboardPanel");
+
+    const leaderboardContent =
+        document.getElementById("leaderboardContent");
+
+    const closeLeaderboard =
+        document.getElementById("closeLeaderboard");
+
+    function renderLeaderboard() {
+        const standings = [...players].sort(
+            (a, b) => b.position - a.position
+        );
+
+        leaderboardContent.replaceChildren();
+
+        standings.forEach((player, index) => {
+            const entry = document.createElement("div");
+            entry.className = "leaderboard-entry";
+
+            const playerName = player.name || `Player ${index + 1}`;
+
+            const position = player.position === 0
+                ? "START"
+                : boardSpaces[player.position]?.label || player.position;
+
+            entry.innerHTML = `
+                <span class="leaderboard-rank">${index + 1}.</span>
+                <span class="leaderboard-name">${playerName}</span>
+                <span class="leaderboard-position">Space ${position}</span>
+            `;
+
+            leaderboardContent.appendChild(entry);
+        });
+    }
+
+    leaderboardButton?.addEventListener("click", () => {
+        renderLeaderboard();
+        leaderboardPanel.classList.toggle("hidden");
+    });
+
+    closeLeaderboard?.addEventListener("click", () => {
+        leaderboardPanel.classList.add("hidden");
+    });
+
 
     // ============================================
     // CONNECT GAME CONTROLS

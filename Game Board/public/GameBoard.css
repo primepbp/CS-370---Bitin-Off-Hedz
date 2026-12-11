@@ -1497,3 +1497,38 @@ body {
         height: 350px;
     }
 }
+
+#leaderboardContent {
+    margin-top: 20px;
+    padding: 0 15px;
+}
+
+.leaderboard-entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #6b4545;
+    font-size: 22px;
+}
+
+.leaderboard-rank {
+    width: 35px;
+    flex-shrink: 0;
+    font-weight: bold;
+}
+
+.leaderboard-name {
+    width: 150px;
+    flex-shrink: 0;
+    font-weight: bold;
+}
+
+.leaderboard-position {
+    width: 130px;
+    text-align: left;
+    flex-shrink: 0;
+}
+
+
