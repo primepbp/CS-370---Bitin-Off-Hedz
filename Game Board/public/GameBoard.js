@@ -1917,25 +1917,20 @@
         }
     );
 
-    MRDiceChoice1Button?.addEventListener(
-        "click",
-        sendRollChoice(MRDiceChoice1Button.textContent)
-    );
+MRDiceChoice1Button?.addEventListener(
+    "click",
+    () => sendRollChoice(MRDiceChoice1Button.textContent)
+);
 
-    MRDiceChoice2Button?.addEventListener(
-        "click",
-        sendRollChoice(MRDiceChoice2Button.textContent)
-    );
+MRDiceChoice2Button?.addEventListener(
+    "click",
+    () => sendRollChoice(MRDiceChoice2Button.textContent)
+);
 
-    MRDiceChoice3Button?.addEventListener(
-        "click",
-        sendRollChoice(MRDiceChoice3Button.textContent)
-    );
-
-    restartButton?.addEventListener(
-        "click",
-        restartGame
-    );
+MRDiceChoice3Button?.addEventListener(
+    "click",
+    () => sendRollChoice(MRDiceChoice3Button.textContent)
+);
 
     // ============================================
     // GAME CHAT FUNCTIONALITY
@@ -1960,69 +1955,6 @@
 
     // Receive messages from TitleScreen.js.
     window.addEventListener("message", event => {
-        if (event.origin !== window.location.origin) {
-            return;
-        }
-
-        const data = event.data;
-
-        if (!data || data.type !== "GTTG_CHAT_MESSAGE") {
-            return;
-        }
-
-        const emptyMessage =
-            chatMessages.querySelector(".chat-empty-message");
-
-        if (emptyMessage) {
-            emptyMessage.remove();
-        }
-
-        const messageElement =
-            document.createElement("div");
-
-        messageElement.className = "chat-message";
-
-        const senderElement =
-            document.createElement("strong");
-
-        senderElement.textContent = data.name + ": ";
-
-        const textElement =
-            document.createElement("span");
-
-        textElement.textContent = data.message;
-
-        messageElement.append(
-            senderElement,
-            textElement
-        );
-
-        chatMessages.appendChild(messageElement);
-
-        chatMessages.scrollTop =
-            chatMessages.scrollHeight;
-
-        showChatSpeechBubble(data.name, data.message);
-    });
-
-    // ============================================
-    // INITIALIZE GAME
-    // ============================================
-
-    function initializeGame() {
-        createBoardSpaces();
-        drawMovementPaths();
-        drawAllSpaces();
-        createDarkAlleys();
-        drawLinesOfSight();
-
-        createPlayers();
-        drawPlayers();
-        updateUI();
-    }
-
-    // Receive multiplayer players from TitleScreen.js.
-    window.addEventListener("message", event => {
     if (event.origin !== window.location.origin) return;
 
     const data = event.data;
@@ -2030,29 +1962,30 @@
 
     // 1. Ignore background state updates while a player is actively walking
     if (data.type === "GTTG_GAME_START" || data.type === "GTTG_GAME_STATE") {
-        if (isMoving) return; // Keeps the walking animation safe from interruptions!
+        if (isMoving) return;
 
-        if (data.players) {
-            data.players.forEach((serverPlayer, index) => {
-                if (players[index]) {
-                    players[index].position = serverPlayer.position;
-                    players[index].coins = serverPlayer.coins ?? players[index].coins;
-                }
-            });
+        // Create the actual multiplayer players when the game starts.
+        if (
+            data.type === "GTTG_GAME_START" &&
+            Array.isArray(data.players)
+        ) {
+            createPlayers(data.players);
         }
 
-        if (
-            data.currentPlayerId !== undefined &&
-            data.currentPlayerId !== null
-        ) {
-            const activeIndex = players.findIndex(
-                p =>
-                    p.socketId === data.currentPlayerId ||
-                    p.id === data.currentPlayerId
-            );
+        if (data.players) {
+            if (
+                data.currentPlayerId !== undefined &&
+                data.currentPlayerId !== null
+            ) {
+                const activeIndex = players.findIndex(
+                    p =>
+                        p.socketId === data.currentPlayerId ||
+                        p.id === data.currentPlayerId
+                );
 
-            if (activeIndex !== -1) {
-                currentPlayerIndex = activeIndex;
+                if (activeIndex !== -1) {
+                    currentPlayerIndex = activeIndex;
+                }
             }
         }
 
@@ -2068,48 +2001,47 @@
         if (die1Display) die1Display.textContent = data.dice1;
         if (die2Display) die2Display.textContent = data.dice2;
 
-        // if player is MR, ask how much they'd like to roll
-        /*
-        if (player.character === "Maximilien Robespierre" && player.coins > 0) {
-            decideRollChoice();
-        }
-        */
-
         if (gameMessage) {
-            // check if Headless Horseman player had an extra roll
             if (data.dice1 + data.dice2 != data.total) {
-                gameMessage.textContent = `${data.playerName} rolled ${data.dice1} + ${data.dice2} and an extra ${data.total - (data.dice1 + data.dice2)} = ${data.total}!`;
+                gameMessage.textContent =
+                    `${data.playerName} rolled ${data.dice1} + ${data.dice2} and an extra ${data.total - (data.dice1 + data.dice2)} = ${data.total}!`;
             } else {
-                gameMessage.textContent = `${data.playerName} rolled ${data.dice1} + ${data.dice2} = ${data.total}!`;
+                gameMessage.textContent =
+                    `${data.playerName} rolled ${data.dice1} + ${data.dice2} = ${data.total}!`;
             }
         }
 
-        const targetPlayer = players.find(p => p.name === data.playerName);
+        const targetPlayer = players.find(
+            p => p.name === data.playerName
+        );
 
         if (targetPlayer) {
-            // Uses your exact original function and interval timer without breaking positions
             movePlayer(targetPlayer, data.total);
         }
-
-        //window.parent.postMessage({ type: "GTTG_END_TURN" }, window.location.origin);
     }
 
     if (data.type === "GTTG_GAME_OVER") {
         gameOver = true;
 
         if (winnerText) {
-            winnerText.textContent = `${data.playerName} reached the Guillotine first!`;
+            winnerText.textContent =
+                `${data.playerName} reached the Guillotine first!`;
         }
 
-        if (gameOverPanel) gameOverPanel.classList.remove("hidden");
+        if (gameOverPanel) {
+            gameOverPanel.classList.remove("hidden");
+        }
 
         if (gameMessage) {
-            gameMessage.textContent = `${data.playerName} won the game!`;
+            gameMessage.textContent =
+                `${data.playerName} won the game!`;
         }
 
         // Remove the active player's glow when the game ends.
         updateCharacterTurnGlow();
     }
 });
+
+initializeGame();
 
 })();
