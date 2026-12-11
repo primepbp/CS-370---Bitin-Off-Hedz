@@ -730,70 +730,80 @@
     // ============================================
 
     function drawPlayers() {
-        clearLayer(playerLayer);
+    clearLayer(playerLayer);
 
-        const offsets = [
-            [-13, -13],
-            [13, -13],
-            [-13, 13],
-            [13, 13],
-            [0, -19],
-            [0, 19]
-        ];
+    const offsets = [
+        [-13, -13],
+        [13, -13],
+        [-13, 13],
+        [13, 13],
+        [0, -19],
+        [0, 19]
+    ];
 
-        const groupedPlayers = new Map();
+    const groupedPlayers = new Map();
 
-        players.forEach(player => {
-            if (!groupedPlayers.has(player.position)) {
-                groupedPlayers.set(player.position, []);
+    players.forEach(player => {
+        if (!groupedPlayers.has(player.position)) {
+            groupedPlayers.set(player.position, []);
+        }
+
+        groupedPlayers.get(player.position).push(player);
+    });
+
+    groupedPlayers.forEach((group, position) => {
+        const space = boardSpaces[position];
+
+        if (!space) return;
+
+        group.forEach((player, index) => {
+            const offset = offsets[index % offsets.length];
+            const imagePath = CHARACTER_IMAGES[player.character];
+
+            if (!imagePath) {
+                console.error(
+                    "Unknown character:",
+                    player.character
+                );
+                return;
             }
 
-            groupedPlayers.get(player.position).push(player);
-        });
-
-        groupedPlayers.forEach((group, position) => {
-            const space = boardSpaces[position];
-
-            if (!space) return;
-
-            group.forEach((player, index) => {
-                const offset = offsets[index % offsets.length];
-                const imagePath = CHARACTER_IMAGES[player.character];
-
-                if (!imagePath) {
-                    console.error(
-                        "Unknown character:",
-                        player.character
-                    );
-                    return;
-                }
-                const characterImage = createSvgElement("image", {
-                    x: space.x + offset[0],
-                    y: space.y + offset[1],
-                    width: 32,
-                    height: 32,
-                    href: imagePath,
-                    preserveAspectRatio: "xMidYMid meet",
-                    class: "player-piece-image"
-                });
-
-                playerLayer.appendChild(characterImage);
-
-                updateCharacterTurnGlow();
+            const characterImage = createSvgElement("image", {
+                x: space.x + offset[0],
+                y: space.y + offset[1],
+                width: 32,
+                height: 32,
+                href: imagePath,
+                preserveAspectRatio: "xMidYMid meet",
+                class: "player-piece-image",
+                "data-player-id": player.id
             });
+
+            playerLayer.appendChild(characterImage);
         });
-    }
+    });
+
+    // Update the glow after all characters have been drawn.
+    updateCharacterTurnGlow();
+}
 
     // ============================================
     // ACTIVE CHARACTER TURN GLOW
     // ============================================
 
     function updateCharacterTurnGlow() {
+    // Find the player whose turn it currently is.
     const activePlayer = getCurrentPlayer();
 
     if (!activePlayer) return;
 
-    playerLayer.querySelectorAll(".player-piece-image").forEach(image => {
+    // Get all character images currently displayed on the board.
+    const characterImages = playerLayer.querySelectorAll(
+        ".player-piece-image"
+    );
+
+    // Check every character and only glow the active player's character.
+    characterImages.forEach(image => {
         const belongsToActivePlayer =
             Number(image.getAttribute("data-player-id")) === activePlayer.id;
 
@@ -854,6 +864,7 @@
             isMoving ||
             waitingForThinkChoice ||
             gameOver;
+
     }
 
     // ============================================
@@ -1774,151 +1785,93 @@
 
     // Receive multiplayer players from TitleScreen.js.
     window.addEventListener("message", event => {
-        if (event.origin !== window.location.origin) {
-            return;
+    if (event.origin !== window.location.origin) return;
+
+    const data = event.data;
+    if (!data) return;
+
+    // 1. Ignore background state updates while a player is actively walking
+    if (data.type === "GTTG_GAME_START" || data.type === "GTTG_GAME_STATE") {
+        if (isMoving) return; // Keeps the walking animation safe from interruptions!
+
+        if (data.players) {
+            data.players.forEach((serverPlayer, index) => {
+                if (players[index]) {
+                    players[index].position = serverPlayer.position;
+                    players[index].coins = serverPlayer.coins ?? players[index].coins;
+                }
+            });
         }
 
-        const data = event.data;
+        if (
+            data.currentPlayerId !== undefined &&
+            data.currentPlayerId !== null
+        ) {
+            const activeIndex = players.findIndex(
+                p =>
+                    p.socketId === data.currentPlayerId ||
+                    p.id === data.currentPlayerId
+            );
 
-        if (!data || data.type !== "GTTG_GAME_START") {
-            return;
+            if (activeIndex !== -1) {
+                currentPlayerIndex = activeIndex;
+            }
         }
-
-        // Create only the players who joined the room.
-        createPlayers(data.players);
 
         drawPlayers();
         updateUI();
-    });
 
-    initializeGame();
+        // Update the character glow after the board and UI are refreshed.
+        updateCharacterTurnGlow();
+    }
 
-    // ============================================
-    // BACKGROUND MUSIC
-    // ============================================
+    // 2. Safely trigger your native movement function
+    if (data.type === "GTTG_DICE_ROLLED") {
+        if (die1Display) die1Display.textContent = data.dice1;
+        if (die2Display) die2Display.textContent = data.dice2;
 
-    const backgroundMusic =
-        document.getElementById("backgroundMusic");
+        // if player is MR, ask how much they'd like to roll
+        /*
+        if (player.character === "Maximilien Robespierre" && player.coins > 0) {
+            decideRollChoice();
+        }
+        */
 
-    const musicToggle =
-        document.getElementById("musicToggle");
-
-    const musicVolume =
-        document.getElementById("musicVolume");
-
-    if (backgroundMusic && musicToggle && musicVolume) {
-        backgroundMusic.volume =
-            Number(musicVolume.value);
-
-        musicToggle.addEventListener("click", async () => {
-            if (backgroundMusic.paused) {
-                try {
-                    await backgroundMusic.play();
-
-                    musicToggle.textContent =
-                        "♫ Turn Music Off";
-
-                } catch (error) {
-                    console.error(
-                        "Music could not play:",
-                        error
-                    );
-
-                    gameMessage.textContent =
-                        "Music could not start. Check the audio file path.";
-                }
+        if (gameMessage) {
+            // check if Headless Horseman player had an extra roll
+            if (data.dice1 + data.dice2 != data.total) {
+                gameMessage.textContent = `${data.playerName} rolled ${data.dice1} + ${data.dice2} and an extra ${data.total - (data.dice1 + data.dice2)} = ${data.total}!`;
             } else {
-                backgroundMusic.pause();
-
-                musicToggle.textContent =
-                    "♫ Play Music";
+                gameMessage.textContent = `${data.playerName} rolled ${data.dice1} + ${data.dice2} = ${data.total}!`;
             }
-        });
+        }
 
-        musicVolume.addEventListener("input", () => {
-            backgroundMusic.volume =
-                Number(musicVolume.value);
-        });
+        const targetPlayer = players.find(p => p.name === data.playerName);
 
-        backgroundMusic.addEventListener("ended", () => {
-            musicToggle.textContent =
-                "♫ Play Music";
-        });
+        if (targetPlayer) {
+            // Uses your exact original function and interval timer without breaking positions
+            movePlayer(targetPlayer, data.total);
+        }
+
+        //window.parent.postMessage({ type: "GTTG_END_TURN" }, window.location.origin);
     }
 
-  window.addEventListener("message", event => {
-        if (event.origin !== window.location.origin) return;
-        const data = event.data;
-        if (!data) return;
+    if (data.type === "GTTG_GAME_OVER") {
+        gameOver = true;
 
-        // 1. Ignore background state updates while a player is actively walking
-        if (data.type === "GTTG_GAME_START" || data.type === "GTTG_GAME_STATE") {
-            if (isMoving) return; // Keeps the walking animation safe from interruptions!
+        if (winnerText) {
+            winnerText.textContent = `${data.playerName} reached the Guillotine first!`;
+        }
 
-            if (data.players) {
-                data.players.forEach((serverPlayer, index) => {
-                    if (players[index]) {
-                        players[index].position = serverPlayer.position;
-                        players[index].coins = serverPlayer.coins ?? players[index].coins;
-                    }
-                });
-            }
+        if (gameOverPanel) gameOverPanel.classList.remove("hidden");
 
-            if (
-                data.currentPlayerId !== undefined &&
-                data.currentPlayerId !== null
-        )  {
-                const activeIndex = players.findIndex(
-        p =>
-            p.socketId === data.currentPlayerId ||
-            p.id === data.currentPlayerId
-    );
+        if (gameMessage) {
+            gameMessage.textContent = `${data.playerName} won the game!`;
+        }
 
-    if (activeIndex !== -1) {
-        currentPlayerIndex = activeIndex;
+        // Remove the active player's glow when the game ends.
+        updateCharacterTurnGlow();
     }
-}
-
-            drawPlayers();
-            updateUI();
-        }
-
-        // 2. Safely trigger your native movement function
-        if (data.type === "GTTG_DICE_ROLLED") {
-            if (die1Display) die1Display.textContent = data.dice1;
-            if (die2Display) die2Display.textContent = data.dice2;
-
-            // if player is MR, ask how much they'd like to roll
-            /*
-            if (player.character === "Maximilien Robespierre" && player.coins > 0) {
-                decideRollChoice();
-            }
-            */
-            if (gameMessage) {
-                // check if Headless Horseman player had an extra roll
-                if (data.dice1 + data.dice2 != data.total) {
-                    gameMessage.textContent = `${data.playerName} rolled ${data.dice1} + ${data.dice2} and an extra ${data.total - (data.dice1 + data.dice2)} = ${data.total}!`;
-                } else {
-                    gameMessage.textContent = `${data.playerName} rolled ${data.dice1} + ${data.dice2} = ${data.total}!`;
-                }
-            }
-
-            const targetPlayer = players.find(p => p.name === data.playerName);
-            if (targetPlayer) {
-                // Uses your exact original function and interval timer without breaking positions
-                movePlayer(targetPlayer, data.total);
-            }
-            //window.parent.postMessage({ type: "GTTG_END_TURN" }, window.location.origin);
-        }
-
-        if (data.type === "GTTG_GAME_OVER") {
-            gameOver = true;
-            if (winnerText) winnerText.textContent = `${data.playerName} reached the Guillotine first!`;
-            if (gameOverPanel) gameOverPanel.classList.remove("hidden");
-            if (gameMessage) gameMessage.textContent = `${data.playerName} won the game!`;
-        }
-
-      
-    });
+});
 
 })();
